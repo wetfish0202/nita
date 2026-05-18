@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NITA — Network Intent Translator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/nita.css"/>
+</head>
+<body>
+
+<!-- ═══════════════ AUTH SCREEN ═══════════════ -->
+<div id="auth-screen">
+  <div class="auth-box">
+    <div class="auth-logo">NITA</div>
+    <div class="auth-sub">Network Intent Translator — Beta Access</div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchAuthTab('login')">Login</button>
+      <button class="auth-tab" onclick="switchAuthTab('signup')">Sign Up</button>
+    </div>
+    <div class="auth-card">
+
+      <!-- LOGIN PANEL -->
+      <div class="auth-panel active" id="auth-login">
+        <label class="field-label">Username</label>
+        <input class="auth-input" type="text" id="login-username" placeholder="Enter username" autocomplete="off" maxlength="30" onkeydown="if(event.key==='Enter')doLogin()"/>
+        <label class="field-label">Password</label>
+        <input class="auth-input" type="password" id="login-password" placeholder="Enter password" onkeydown="if(event.key==='Enter')doLogin()"/>
+        <button class="auth-btn" onclick="doLogin()">⟶ Authenticate</button>
+        <div class="auth-error" id="login-error"></div>
+        <button class="guest-link" onclick="doGuestLogin()">// Continue as guest</button>
+      </div>
+
+      <!-- SIGNUP PANEL -->
+      <div class="auth-panel" id="auth-signup">
+        <label class="field-label">Choose Username</label>
+        <input class="auth-input" type="text" id="signup-username" placeholder="Min. 3 characters" autocomplete="off" maxlength="30" onkeydown="if(event.key==='Enter')doSignup()"/>
+        <label class="field-label">Choose Password</label>
+        <input class="auth-input" type="password" id="signup-password" placeholder="Min. 6 characters" onkeydown="if(event.key==='Enter')doSignup()"/>
+        <label class="field-label">Confirm Password</label>
+        <input class="auth-input" type="password" id="signup-confirm" placeholder="Repeat password" onkeydown="if(event.key==='Enter')doSignup()"/>
+        <button class="auth-btn signup-btn" onclick="doSignup()">✦ Create Account</button>
+        <div class="auth-error" id="signup-error"></div>
+        <div class="auth-success" id="signup-success"></div>
+        <div class="beta-info">Beta is limited to <span id="beta-slots">100</span> users. First come first served.</div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ MAIN APP ═══════════════ -->
+<div class="wrapper" id="main-app" style="display:none;">
+  <header>
+    <div class="logo-group">
+      <div class="logo">NITA</div>
+      <div class="logo-sub">Network Intent Translator</div>
+    </div>
+    <div class="header-right">
+      <div class="status-dot"><div class="dot"></div>SYSTEM ONLINE</div>
+      <div class="role-badge" id="role-badge"></div>
+      <div class="req-counter" id="req-counter" style="display:none;"></div>
+      <button class="btn-header reset" id="reset-btn" style="display:none;" onclick="resetUserCounts()">↺ Reset All Counts</button>
+      <button class="btn-header" onclick="doLogout()">⏻ Logout</button>
+    </div>
+  </header>
+
+  <div class="mode-switcher">
+    <button class="mode-btn active" id="btn-mode1" onclick="switchMode(1)">
+      <span class="mode-num">// MODE 01</span>Intent → Commands
+    </button>
+    <div class="mode-divider"></div>
+    <button class="mode-btn" id="btn-mode2" onclick="switchMode(2)">
+      <span class="mode-num">// MODE 02</span>GNS3 File Editor
+    </button>
+  </div>
+
+  <!-- MODE 1 -->
+  <div class="panel active" id="panel-mode1">
+    <div class="card">
+      <div class="card-label">Input — Network Intent</div>
+      <div class="limit-banner" id="m1-limit-banner">
+        <div class="limit-banner-title">// DAILY LIMIT REACHED</div>
+        <div class="limit-banner-body" id="m1-limit-body">Guest accounts are limited to <span>3 requests</span> per day in Mode 01.</div>
+      </div>
+      <textarea class="intent-input" id="m1-intent" rows="4" maxlength="2000"
+        placeholder="Describe your network intent in plain English…&#10;e.g. Block all traffic from 192.168.1.0/24 on interface GigabitEthernet0/0"
+        oninput="updateCharCount(this,'m1-count')" onkeydown="handleEnter(event,translateIntent)"></textarea>
+      <div class="char-count" id="m1-count">0 / 2000 chars</div>
+      <p class="hint">Press <span>Ctrl+Enter</span> to translate</p>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="m1-translate-btn" onclick="translateIntent()">⟶ Translate</button>
+        <button class="btn btn-ghost" onclick="clearMode1()">Clear</button>
+      </div>
+    </div>
+    <div class="card" id="m1-output-card" style="display:none;">
+      <div class="card-label">Output — Cisco IOS Commands</div>
+      <div class="terminal">
+        <div class="terminal-bar"><div class="t-dot red"></div><div class="t-dot yellow"></div><div class="t-dot green"></div><span class="terminal-title">CISCO_IOS // TRANSLATED OUTPUT</span></div>
+        <div id="m1-loading" class="loading-bar" style="display:none;"></div>
+        <div id="m1-result"></div>
+      </div>
+      <div class="btn-row"><button class="btn btn-ghost" onclick="copyOutput('m1-result')">⎘ Copy</button></div>
+    </div>
+  </div>
+
+  <!-- MODE 2 -->
+  <div class="panel" id="panel-mode2">
+    <div class="card" id="m2-upload-card">
+      <div class="card-label">Step 01 — Upload GNS3 Project</div>
+      <div class="limit-banner" id="m2-limit-banner">
+        <div class="limit-banner-title">// DAILY LIMIT REACHED</div>
+        <div class="limit-banner-body" id="m2-limit-body">Guest accounts are limited to <span>1 request</span> per day in Mode 02.</div>
+      </div>
+
+      <div id="m2-dropzone" class="upload-zone" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+        <input type="file" accept=".gns3,.json" id="m2-file-input" onchange="handleFileSelect(event)"/>
+        <div class="upload-icon">📁</div>
+        <div class="upload-text">Drop your .gns3 file here</div>
+        <div class="upload-sub">or click to browse</div>
+      </div>
+      <div id="m2-file-loaded" class="file-loaded" style="display:none;margin-top:16px;">
+        <div class="file-icon">🗂️</div>
+        <div class="file-info"><div class="file-name" id="m2-file-name">—</div><div class="file-meta" id="m2-file-meta">—</div></div>
+        <button class="btn-clear" onclick="clearFile()">✕</button>
+      </div>
+    </div>
+    <div class="card" id="m2-config-card" style="display:none;">
+      <div class="card-label">Step 02 — Select Device & Enter Intent</div>
+      <div style="margin-bottom:16px;"><div class="section-title">Target Device</div><select class="device-select" id="m2-device"><option value="">— Select a device —</option></select></div>
+      <div class="divider"></div>
+      <div><div class="section-title">Network Intent</div>
+        <textarea class="intent-input" id="m2-intent" rows="3" maxlength="2000"
+          placeholder="Describe the configuration intent for the selected device…&#10;e.g. Set OSPF area 0 on all active interfaces"
+          oninput="updateCharCount(this,'m2-count')" onkeydown="handleEnter(event,translateGNS3)"></textarea>
+        <div class="char-count" id="m2-count">0 / 2000 chars</div>
+      </div>
+      <div class="btn-row"><button class="btn btn-primary" id="m2-translate-btn" onclick="translateGNS3()">⟶ Translate Intent</button><button class="btn btn-ghost" onclick="clearMode2Config()">Reset</button></div>
+    </div>
+    <div class="card" id="m2-stage-card" style="display:none;">
+      <div class="card-label">Step 03 — Stage & Export</div>
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px;flex-wrap:wrap;">
+        <div class="staged-badge"><div class="dot"></div>COMMANDS STAGED</div>
+        <div id="m2-device-badge" style="font-family:'Share Tech Mono',monospace;font-size:0.72rem;color:var(--text-dim);"></div>
+      </div>
+      <div class="terminal" style="margin-bottom:16px;">
+        <div class="terminal-bar"><div class="t-dot red"></div><div class="t-dot yellow"></div><div class="t-dot green"></div><span class="terminal-title">STAGED — STARTUP CONFIG INJECTION</span></div>
+        <div id="m2-loading" class="loading-bar" style="display:none;"></div>
+        <div id="m2-result"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-success" id="m2-stage-btn" onclick="stageCommands()" style="display:none;">✦ Stage Commands</button>
+        <button class="btn btn-export" id="m2-export-btn" onclick="exportGNS3()" style="display:none;">↓ Export Project</button>
+        <button class="btn btn-ghost" onclick="clearMode2Config()">← Back</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div id="multi-modal-overlay">
+  <div class="multi-modal">
+    <div class="multi-modal-title">⚠ Multiple Intents Detected</div>
+    <div class="multi-modal-body" id="multi-modal-body"></div>
+    <div class="multi-modal-hint">// Only one intent per request is allowed. Select one to proceed.</div>
+  </div>
+</div>
+<script src="/nita.js"></script>
+</body>
+</html>

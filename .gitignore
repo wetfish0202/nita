@@ -1,0 +1,4 @@
+.env
+nita.db
+__pycache__/
+*.pyc
